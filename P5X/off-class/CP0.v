@@ -27,9 +27,9 @@ module CP0(
     input [31:0] VPC,       // exception PC
     input [4:0] ExcCodeIn,  // error type
     input EXLClr,           // clear the EXL
-    input Req,              // indicate whether the error happens
     output [31:0] EPCOut,   // the value of EPC
-    output [31:0] CP0Out    // the value read from epc
+    output [31:0] CP0Out,    // the value read from epc
+    output Req               // indicate whether the error happens
     );
 
     localparam  SrSign = 5'b01100,
@@ -86,5 +86,6 @@ module CP0(
     assign CP0Out = (CP0Addr == SrSign) ? SR :
                     (CP0Addr == CauseSign) ? CAUSE :
                     (CP0Addr == EpcSign) ? EPC : 32'b0;
+    assign Req = (ExcCodeIn != 5'h0 && !SR[1]);     // only response when SR[1] equal zero
 
 endmodule

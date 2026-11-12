@@ -188,7 +188,6 @@ module mips(
     .Syscall(Syscall), 
     .RI(RI), 
     .type(type), 
-    .Req(Req), 
     .ExcCodeIn(ExcCodeIn)
     );
 	 

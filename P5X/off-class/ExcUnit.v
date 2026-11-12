@@ -28,7 +28,6 @@ module ExcUnit(
     input Syscall,
     input RI,
     input [5:0] type,
-    output reg Req,
     output reg [4:0] ExcCodeIn
     );
 
@@ -50,7 +49,6 @@ module ExcUnit(
         nop_type = 6'b010001;
 
     always @(*) begin
-        Req = 1'b1;
         if (AdELIM) begin
             ExcCodeIn = 5'h4;
         end
@@ -70,7 +68,6 @@ module ExcUnit(
             ExcCodeIn = 5'hc;
         end
         else begin
-            Req = 1'b0;
             ExcCodeIn = 5'h0;
         end
     end
