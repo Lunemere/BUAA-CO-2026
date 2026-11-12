@@ -55,14 +55,11 @@ module DM(
 		AdESDM = 1'b0;
 		if (Addr[1:0] != 2'b00 | Addr > 32'h2fff) begin
 			AdELDM = 1'b1;
+			AdESDM = 1'b1;
 			Data = 32'h0;
 		end
 		else begin
 			Data = RAM[RAM_addr];
-		end
-
-		if (Addr[1:0] != 2'b00 | Addr > 32'h2fff) begin
-			AdESDM = 1'b1;
 		end
 	end
 
