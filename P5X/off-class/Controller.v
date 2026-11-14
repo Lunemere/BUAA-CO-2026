@@ -29,6 +29,7 @@ module Controller(
     output EXTOp,
     output ALUSrc,
     output RegDst,
+    output Reg31,
     output Mem2Reg,
     output MemWr,
     output Addr2Reg,
@@ -36,6 +37,8 @@ module Controller(
 	output EXLClr,
 	output CP02Reg,
 	output RI,
+	output IsLoad,
+	output IsStore,
 	output Syscall
     );
 	
@@ -85,6 +88,10 @@ module Controller(
 	assign EXTOp = (sw | lw) ? 1'b1 : 1'b0;
 	assign ALUSrc = (ori | lui | sw | lw) ? 1'b1 : 1'b0;
 	assign RegDst = (jal | and1 | sub | add) ? 1'b1 : 1'b0;
+	// Exception properties are decoded before Req masks any writes.
+	assign IsLoad = lw;
+	assign IsStore = sw;
+	assign Reg31 = jal;
 	assign MemWr = (sw) ? 1'b1 : 1'b0;
 	assign Mem2Reg = (lw) ? 1'b1 : 1'b0;
 	assign Addr2Reg = (jal) ? 1'b1 : 1'b0;

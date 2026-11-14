@@ -42,6 +42,9 @@ module mips(
 	 wire EXTOp;
 	 wire ALUSrc;
 	 wire RegDst;
+	 wire Reg31;
+	 wire IsLoad;
+	 wire IsStore;
 	 wire MemWr;
 	 wire Mem2Reg;
 	 wire Addr2Reg;
@@ -156,7 +159,10 @@ module mips(
     .type(type), 
     .EXTOp(EXTOp), 
     .ALUSrc(ALUSrc), 
-    .RegDst(RegDst), 
+    .RegDst(RegDst),
+    .Reg31(Reg31),
+    .IsLoad(IsLoad),
+    .IsStore(IsStore),
     .Mem2Reg(Mem2Reg), 
     .MemWr(MemWr), 
     .Addr2Reg(Addr2Reg),
@@ -170,7 +176,7 @@ module mips(
 	 ALU ALU (
     .operand1(RD1), 
     .operand2(operand2), 
-    .type(type), 
+    .type(type),
     .result(result), 
 	 .Overflow(Overflow),
 	 .AdELALU(AdELALU),
@@ -187,7 +193,9 @@ module mips(
     .Overflow(Overflow), 
     .Syscall(Syscall), 
     .RI(RI), 
-    .type(type), 
+    .type(type),
+    .IsLoad(IsLoad),
+    .IsStore(IsStore),
     .ExcCodeIn(ExcCodeIn)
     );
 	 
@@ -211,7 +219,7 @@ module mips(
 	 assign rd = Insn[15:11];
 	 assign Funct = Insn[5:0];
 	 
-	 assign RegAddr = (RegDst && Addr2Reg) ? 5'b11111 : 
+	 assign RegAddr = (Reg31) ? 5'b11111 : 
 							(RegDst) ? rd : rt;
 	 assign WD = (CP02Reg) ? CP0Out :
 					 (Mem2Reg) ? Data :

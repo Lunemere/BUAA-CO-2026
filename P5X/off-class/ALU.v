@@ -66,9 +66,10 @@ module ALU(
 	assign Overflow = (type == add_type) ? (add_temp[32] != add_temp[31]) :
 					(type == sub_type) ? (minus_temp[32] != minus_temp[31]) : 1'b0;
 
-	assign AdELALU = (type == lw_type && add_temp[32] != add_temp[31]);
-	assign AdESALU = (type == sw_type && add_temp[32] != add_temp[31]);
-						
+	// Address overflow is qualified by IsLoad/IsStore in ExcUnit.
+	assign AdELALU = (add_temp[32] != add_temp[31]);
+	assign AdESALU = (add_temp[32] != add_temp[31]);
+
 	assign zero = sub_result == 32'h0000_0000;
 				
 

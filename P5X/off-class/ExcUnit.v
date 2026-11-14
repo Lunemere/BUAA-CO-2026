@@ -28,6 +28,8 @@ module ExcUnit(
     input Syscall,
     input RI,
     input [5:0] type,
+    input IsLoad,
+    input IsStore,
     output reg [4:0] ExcCodeIn
     );
 
@@ -58,10 +60,10 @@ module ExcUnit(
         else if (Syscall) begin
             ExcCodeIn = 5'h8;
         end
-        else if ((AdELDM && type == lw_type) | (AdELALU && type == lw_type)) begin
+        else if (IsLoad && (AdELDM | AdELALU)) begin
             ExcCodeIn = 5'h4;
         end
-        else if (type == sw_type && (AdESDM | AdESALU)) begin
+        else if (IsStore && (AdESDM | AdESALU)) begin
             ExcCodeIn = 5'h5;
         end
         else if (Overflow && (type == add_type | type == sub_type)) begin
