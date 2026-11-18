@@ -16,7 +16,7 @@ module NPC(
     wire [31:0] BranchPC = PC4 + {{14{Instr[15]}}, Instr[15:0], 2'b00};
     wire [31:0] JumpPC = {PC4[31:28], Instr[25:0], 2'b00};
 
-    // 新分支条件写在这里；Rs、Rt 已经完成 D 级转发。
+    // New branch conditions go here; Rs and Rt have already been forwarded in the D stage.
     always @(*) begin
         case (CmpOp)
             `CMP_EQ:     Taken = Rs == Rt;
@@ -30,7 +30,7 @@ module NPC(
         endcase
     end
 
-    // 顺序地址属于 F 级；分支和跳转基址属于 D 级，二者不能混用。
+    // The sequential address belongs to the F stage; branch and jump base addresses belong to the D stage, so the two must not be mixed.
     assign NextPC = (NPC_Sel == `NPC_REG) ? Rs :
                     (NPC_Sel == `NPC_IMM) ? JumpPC :
                     (NPC_Sel == `NPC_BRANCH && Taken) ? BranchPC : F_PC + 32'd4;

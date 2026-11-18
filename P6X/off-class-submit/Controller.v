@@ -29,13 +29,13 @@ module Controller(
     wire [4:0] rt = Instr[20:16];
     wire [4:0] rd = Instr[15:11];
 
-    // 指令编码。R 型同时检查高 6 位 OpCode 和低 6 位 Funct。
+    // Instruction encoding. R-type checks both the upper 6-bit OpCode and the lower 6-bit Funct.
     wire IsAdd = (OpCode == 6'b000000) && (Funct == 6'b100000);
     wire IsSub = (OpCode == 6'b000000) && (Funct == 6'b100010);
     wire IsAnd = (OpCode == 6'b000000) && (Funct == 6'b100100);
     wire IsJr  = (OpCode == 6'b000000) && (Funct == 6'b001000);
 
-    // 以下指令只看 OpCode，低 6 位属于立即数或跳转目标。
+    // The following instructions only look at OpCode; the lower 6 bits are an immediate or a jump target.
     wire IsOri = (OpCode == 6'b001101);
     wire IsLui = (OpCode == 6'b001111);
     wire IsLw  = (OpCode == 6'b100011);
@@ -44,22 +44,22 @@ module Controller(
     wire IsJ   = (OpCode == 6'b000010);
     wire IsJal = (OpCode == 6'b000011);
 
-    // Tnew 从 E 级计数。ALU 结果在 M 级可转发，访存结果在 W 级可转发。
+    // Tnew is counted from the E stage. ALU results can be forwarded in the M stage; memory results in the W stage.
     assign Tnew = (RegAddr == 0) ? 2'd0 :
                   (ResultSel == `RESULT_MEM) ? 2'd2 :
                   (ResultSel == `RESULT_ALU) ? 2'd1 : 2'd0;
 
     always @(*) begin
-        // nop 和未识别的编码使用这些默认值。RegAddr=0 表示不写寄存器。
+        // nop and unrecognized encodings use these defaults. RegAddr=0 means no register write.
         A1 = rs;
         A2 = rt;
         RegAddr = 5'd0;
         TuseRs = `USE_NONE; // indicate when to use Rs
         TuseRt = `USE_NONE;
         ALUOp = `ALU_ADD;
-        ASel = `A_RS;    // ALU 第一个输入取 rs
-        ALUSrc = 1'b0;   // ALU 第二个输入取 rt
-        EXTOp = 1'b0;    // 决定是否符号扩展
+        ASel = `A_RS;    // the first ALU input is rs
+        ALUSrc = 1'b0;   // the second ALU input is rt
+        EXTOp = 1'b0;    // determines whether to sign-extend
         ResultSel = `RESULT_ALU;
         EarlyData = PC + 32'd8;
         MemWr = 1'b0;
@@ -96,8 +96,8 @@ module Controller(
         else if (IsOri) begin // ori rt, rs, imm16
             TuseRs = `USE_E;
             ALUOp = `ALU_OR;
-            ALUSrc = 1'b1; // 第二个操作数取立即数
-            EXTOp = 1'b0;  // 零扩展
+            ALUSrc = 1'b1; // the second operand is the immediate
+            EXTOp = 1'b0;  // zero extension
             RegAddr = rt;
             ResultSel = `RESULT_ALU;
         end
@@ -110,14 +110,14 @@ module Controller(
             TuseRs = `USE_E;
             ALUOp = `ALU_ADD;
             ALUSrc = 1'b1;
-            EXTOp = 1'b1; // 地址 = rs + 符号扩展的 offset
+            EXTOp = 1'b1; // address = rs + sign-extended offset
             MemSize = `MEM_WORD;
             RegAddr = rt;
             ResultSel = `RESULT_MEM;
         end
         else if (IsSw) begin // sw rt, offset(rs)
-            TuseRs = `USE_E; // E 级用 rs 算地址
-            TuseRt = `USE_M; // M 级用 rt 写内存
+            TuseRs = `USE_E; // rs is used in the E stage to compute the address
+            TuseRt = `USE_M; // rt is used in the M stage to write memory
             ALUOp = `ALU_ADD;
             ALUSrc = 1'b1;
             EXTOp = 1'b1;

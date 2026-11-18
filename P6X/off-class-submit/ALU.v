@@ -9,8 +9,8 @@ module ALU(
     output reg [31:0] result,
     output reg WriteOK
 );
-    // Instr 是 E 级指令。新运算需要特殊位域时可直接使用，无须新增端口。
-    // 条件写回指令可在自己的 case 内给 WriteOK 赋条件；普通指令保持 1。
+    // Instr is the E-stage instruction. New operations that need special bit fields can use it directly without adding ports.
+    // Conditional write-back instructions can assign a condition to WriteOK inside their own case; ordinary instructions keep it at 1.
     always @(*) begin
         result = 32'd0;
         WriteOK = 1'b1;

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 `include "Defines.vh"
 
-// 这里只处理寄存器编号和时间，不出现任何具体指令名。
+// Only register numbers and timing are handled here; no specific instruction names appear.
 module Hazard(
     input [4:0] D_A1, D_A2,
     input [1:0] D_TuseRs, D_TuseRt,
@@ -21,7 +21,7 @@ module Hazard(
         input [4:0] e_addr, m_addr;
         input [1:0] e_time, m_time;
         begin
-            // 只看最近的写入者，避免旧指令引发多余阻塞。
+            // Only look at the most recent writer, avoiding unnecessary stalls caused by older instructions.
             if (source == 0 || use_time == `USE_NONE)
                 NeedStall = 1'b0;
             else if (source == e_addr)
@@ -39,7 +39,7 @@ module Hazard(
         begin
             Forward = `FWD_ORIGINAL;
             if (source != 0) begin
-                // 较新的值尚未就绪时，不能选较旧的同名值。
+                // When the newer value is not ready yet, the older value with the same number must not be selected.
                 if (source == e_addr)
                     Forward = (e_time == 0) ? `FWD_E : `FWD_ORIGINAL;
                 else if (source == m_addr)

@@ -12,7 +12,7 @@ module DM(
     input reset,
     output reg [31:0] Data
 );
-    reg [31:0] RAM [0:3071]; // 指导书要求 12 KiB
+    reg [31:0] RAM [0:3071]; // 12 KiB as required by the spec
     wire [31:0] RAM_addr = Addr >> 2;
     wire [31:0] Word = RAM[RAM_addr];
     wire [4:0] Shift = {Addr[1:0], 3'b000};
@@ -20,8 +20,8 @@ module DM(
     reg [31:0] WriteWord;
     integer i;
 
-    // 小端字节/半字通路已经接好，新增 lb/lh/sb/sh 只需译码。
-    // 指导书保证有效地址与对齐；这里不实现异常或越界地址取模。
+    // The little-endian byte/halfword paths are already wired up; adding lb/lh/sb/sh only needs decoding.
+    // The spec guarantees valid addresses and alignment; no exception or out-of-range address wrapping is implemented here.
     always @(*) begin
         Data = Word;
         WriteWord = WD;

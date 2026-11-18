@@ -5,11 +5,11 @@ module mips(
     input clk,
     input reset
 );
-    /**************** F：取指 ****************/
+    /**************** F: instruction fetch ****************/
     wire [31:0] F_PC, F_Instr, F_NextPC;
     wire Stall;
 
-    /**************** D：译码、读寄存器、分支 ****************/
+    /**************** D: decode, register read, branch ****************/
     reg D_Valid;
     reg [31:0] D_PC, D_Instr;
     wire [4:0] D_A1, D_A2, D_RegAddr;
@@ -22,7 +22,7 @@ module mips(
     wire [31:0] D_EarlyData, D_Imm, D_RD1, D_RD2, D_Rs, D_Rt;
     wire [1:0] D_FwdRs, D_FwdRt;
 
-    /**************** E：执行 ****************/
+    /**************** E: execute ****************/
     reg E_Valid;
     reg [31:0] E_PC, E_Instr, E_RsRaw, E_RtRaw, E_Imm, E_EarlyData;
     reg [4:0] E_A1, E_A2, E_RegAddr;
@@ -33,7 +33,7 @@ module mips(
     wire E_WriteOK;
     wire [1:0] E_FwdRs, E_FwdRt;
 
-    /**************** M：访存 ****************/
+    /**************** M: memory access ****************/
     reg M_Valid;
     reg [31:0] M_PC, M_Instr, M_Result, M_RsRaw, M_RtRaw;
     reg [4:0] M_A1, M_A2, M_RegAddr;
@@ -42,7 +42,7 @@ module mips(
     wire [31:0] M_Rs, M_Rt, M_MemData;
     wire [1:0] M_FwdRs, M_FwdRt;
 
-    /**************** W：写回 ****************/
+    /**************** W: write back ****************/
     reg W_Valid;
     reg [31:0] W_PC, W_Instr, W_Result;
     reg [4:0] W_RegAddr;
@@ -51,7 +51,7 @@ module mips(
     PC PC(.clk(clk), .reset(reset), .en(!Stall), .NPC(F_NextPC), .PC(F_PC));
     IM IM(.Addr(F_PC), .Insn(F_Instr));
 
-    // F -> D：阻塞时 PC、D 一起保持；复位优先。
+    // F -> D: on stall, PC and D are both held together; reset has priority.
     always @(posedge clk) begin
         if (reset) begin
             D_Valid <= 1'b0;
@@ -80,7 +80,7 @@ module mips(
     );
     EXT EXT(.imm16(D_Instr[15:0]), .EXTOp(D_EXTOp), .imm32(D_Imm));
 
-    // D 的转发源均为寄存器输出；E_EarlyData 已在上一个边沿锁存。
+    // All D-stage forwarding sources are register outputs; E_EarlyData was latched at the previous edge.
     assign D_Rs = (D_FwdRs == `FWD_E) ? E_EarlyData : // use the A to represent the address and Rs for the data
                   (D_FwdRs == `FWD_M) ? M_Result :
                   (D_FwdRs == `FWD_W) ? W_Result : D_RD1;
@@ -92,7 +92,7 @@ module mips(
         .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .Taken(D_Taken), .NextPC(F_NextPC)
     );
 
-    // D -> E：阻塞时插入气泡，已有的 E/M/W 指令继续运行。
+    // D -> E: on stall a bubble is inserted, while instructions already in E/M/W keep running.
     always @(posedge clk) begin
         if (reset || Stall) begin
             E_Valid <= 1'b0;
@@ -124,7 +124,7 @@ module mips(
             E_EarlyData <= D_EarlyData;
             E_A1 <= D_A1;
             E_A2 <= D_A2;
-            // 条件链接在 D 级确定，后续冒险判断看到的就是实际目的寄存器。
+            // Conditional link is decided in the D stage, so later hazard checks see the actual destination register.
             E_RegAddr <= (D_LinkOnlyTaken && !D_Taken) ? 5'd0 : D_RegAddr;
             E_Tnew <= D_Tnew;
             E_ASel <= D_ASel;
@@ -150,7 +150,7 @@ module mips(
         .ALUOp(E_ALUOp), .result(E_ALUResult), .WriteOK(E_WriteOK)
     );
 
-    // E -> M：结果、真实目的寄存器和操作数一起流水。
+    // E -> M: result, real destination register and operands are pipelined together.
     always @(posedge clk) begin
         if (reset) begin
             M_Valid <= 1'b0;
@@ -186,8 +186,8 @@ module mips(
         end
     end
 
-    // W -> M 补齐晚到的值，使 lw 后紧接 sw（仅数据相关）无需暂停。
-    // M_Rs、M_Instr 一并保留，便于增加在 M 级检查源值/特殊位域的指令。
+    // W -> M supplies the late-arriving value, so a sw right after lw (data dependence only) needs no stall.
+    // M_Rs and M_Instr are also kept, making it easy to add instructions that check source values/special bit fields in the M stage.
     assign M_Rs = (M_FwdRs == `FWD_W) ? W_Result : M_RsRaw;
     assign M_Rt = (M_FwdRt == `FWD_W) ? W_Result : M_RtRaw;
     DM DM(
@@ -196,7 +196,7 @@ module mips(
         .clk(clk), .reset(reset), .Data(M_MemData)
     );
 
-    // M -> W：访存结果到 W 寄存器之后才允许向前转发。
+    // M -> W: forwarding is allowed only after the memory result reaches the W register.
     always @(posedge clk) begin
         if (reset) begin
             W_Valid <= 1'b0;

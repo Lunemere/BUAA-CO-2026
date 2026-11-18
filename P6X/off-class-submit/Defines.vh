@@ -1,7 +1,7 @@
 `ifndef P6X_DEFINES_VH
 `define P6X_DEFINES_VH
 
-// 运算名和指令名分开：多条指令可以共用一种运算。
+// Operation names are kept separate from instruction names: several instructions can share one operation.
 `define ALU_ADD  4'd0
 `define ALU_SUB  4'd1
 `define ALU_OR   4'd2
@@ -40,7 +40,7 @@
 `define MEM_HALF 2'd1
 `define MEM_BYTE 2'd2
 
-// Tuse：从 D 级起，再过几个周期必须使用操作数。
+// Tuse: counting from the D stage, how many more cycles until the operand must be used.
 `define USE_D    2'd0
 `define USE_E    2'd1
 `define USE_M    2'd2

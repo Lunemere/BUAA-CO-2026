@@ -23,7 +23,7 @@ module GRF(
         end
     end
 
-    // W -> D 内部转发；$0 优先于转发，始终为零。
+    // W -> D internal forwarding; $0 takes priority over forwarding and is always zero.
     assign RD1 = (A1 == 0) ? 32'd0 :
                  (WE && !reset && A1 == A3) ? WD : GRF[A1];
     assign RD2 = (A2 == 0) ? 32'd0 :
