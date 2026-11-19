@@ -2,8 +2,8 @@
 `include "Defines.vh"
 module testbench_npc;
     reg [31:0] F_PC, D_PC, Instr, Rs, Rt;
-    reg [1:0] NPC_Sel;
-    reg [2:0] CmpOp;
+    reg [2:0] NPC_Sel;
+    reg [3:0] CmpOp;
     wire Taken;
     wire [31:0] NextPC;
     NPC uut(.F_PC(F_PC), .D_PC(D_PC), .Instr(Instr), .Rs(Rs), .Rt(Rt),

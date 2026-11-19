@@ -36,11 +36,11 @@ vvp /tmp/p6x-demo.vvp
 | `DM.v` | 改为 3072 字，准备字节／半字通路，将写入日志移到模块内 |
 | `IM.v` | 保持 4096 字，从 code.txt 读程序，未加载部分预填 nop |
 | `Hazard.v`（新增） | 根据源／目的编号和 Tuse/Tnew 产生阻塞及转发选择 |
-| `Defines.vh`（新增） | 共用的运算、选择、宽度、时间含义常量 |
-| `EXT.v` | 沿用原文件 |
+| `Defines.vh`（新增） | 共用的运算、选择和时间含义常量 |
+| `EXT.v` | 按单比特 `EXTOp` 选择零扩展或符号扩展 |
 | `off-class.xise` | 加入 Hazard 和公共头文件 |
 | `testbench_alu/controller/npc/pc/grf/dm/mips.v` | 更新接口；前六个有检查，整核示例仿真可自动结束 |
-| `testbench_ext.v`、`testbench_im.v` | 沿用原文件 |
+| `testbench_ext.v`、`testbench_im.v` | 立即数扩展和取指的波形测试台 |
 | `tests/run.py`、`tests/tb_regression.v`（新增） | 编码与独立参考模型、冒险组合测试、周期检查、扩展演练 |
 | `test.asm`、`code.txt`（新增） | 可直接运行的基础指令示例 |
 | 本 README、加指令手册、设计说明（新增） | 使用方式、考试修改步骤、设计与验证边界 |

@@ -5,7 +5,7 @@ module ALU(
     input [31:0] operand1,
     input [31:0] operand2,
     input [31:0] Instr,
-    input [3:0] ALUOp,
+    input [4:0] ALUOp,
     output reg [31:0] result,
     output reg WriteOK
 );

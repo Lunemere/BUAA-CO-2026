@@ -3,10 +3,12 @@
 module testbench_controller;
     reg [31:0] Instr, PC;
     wire [4:0] A1, A2, RegAddr;
-    wire [1:0] TuseRs, TuseRt, Tnew, ASel, ResultSel, MemSize, NPC_Sel;
-    wire [3:0] ALUOp;
-    wire ALUSrc, EXTOp, MemWr, LoadUnsigned, LinkOnlyTaken;
-    wire [2:0] CmpOp;
+    wire [1:0] TuseRs, TuseRt, Tnew;
+    wire [2:0] ASel, ResultSel, MemSize, NPC_Sel;
+    wire [4:0] ALUOp;
+    wire ALUSrc, EXTOp;
+    wire MemWr, LoadUnsigned, LinkOnlyTaken;
+    wire [3:0] CmpOp;
     wire [31:0] EarlyData;
     Controller uut(.Instr(Instr), .PC(PC), .A1(A1), .A2(A2), .RegAddr(RegAddr),
         .TuseRs(TuseRs), .TuseRt(TuseRt), .Tnew(Tnew), .ALUOp(ALUOp), .ASel(ASel),

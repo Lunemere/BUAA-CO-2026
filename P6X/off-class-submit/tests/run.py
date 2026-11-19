@@ -92,6 +92,9 @@ class Program:
                 word = (2 if name == 'j' else 3) << 26 | ((addr >> 2) & 0x3ffffff)
             elif name == 'jr':
                 word = args[0] << 21 | 8
+            elif name == 'jradd':
+                rs, rt = args
+                word = rs << 21 | rt << 16 | 0x3c
             elif name == 'jalr':
                 rd, rs = args
                 word = rs << 21 | rd << 11 | 9
@@ -167,6 +170,8 @@ def reference(words, end_pc):
                 addr = (a + b) & MASK
                 assert 0 <= addr < 0x3000 and addr % 4 == 0
                 value = memory[addr // 4]
+            elif fn == 0x3c and rd == 0 and sh == 0:
+                target, control = a + b, True
             elif fn in (8, 9):
                 target, control = a, True
                 dest, value = (rd if fn == 9 else 0), pc + 8
@@ -355,6 +360,7 @@ def extension_sources(destination):
     wire IsSra = (OpCode == 6'b000000) && (Funct == 6'b000011);
     wire IsJalr = (OpCode == 6'b000000) && (Funct == 6'b001001);
     wire IsLwrr = (OpCode == 6'b000000) && (Funct == 6'b111101);
+    wire IsJradd = (OpCode == 6'b000000) && (Funct == 6'b111100) && (Instr[15:6] == 10'd0);
     wire IsAndi = (OpCode == 6'b001100);
     wire IsXori = (OpCode == 6'b001110);
     wire IsAddiu = (OpCode == 6'b001001);
@@ -461,6 +467,11 @@ def extension_sources(destination):
             RegAddr = rd;
             ResultSel = `RESULT_MEM;
         end
+        else if (IsJradd) begin
+            TuseRs = `USE_D;
+            TuseRt = `USE_D;
+            NPC_Sel = `NPC_RS_RT;
+        end
         else if (IsAndi) begin
             TuseRs = `USE_E;
             ALUOp = `ALU_AND;
@@ -566,7 +577,13 @@ def extension_sources(destination):
     code = code.replace(start, declarations + '\n' + start)
     path.write_text(code.replace(end, branches + end))
     path = destination / 'Defines.vh'
-    path.write_text(path.read_text().replace('`endif', "`define ALU_ROL  4'd11\n`define ALU_MOVZ 4'd12\n`endif"))
+    path.write_text(path.read_text().replace('`endif', """`define ALU_ROL   5'd16
+`define ALU_MOVZ  5'd12
+`define NPC_RS_RT 3'd4
+`endif"""))
+    path = destination / 'NPC.v'
+    path.write_text(path.read_text().replace('case (NPC_Sel)', '''case (NPC_Sel)
+            `NPC_RS_RT: NextPC = Rs + Rt;'''))
     path = destination / 'ALU.v'
     path.write_text(path.read_text().replace('            default: begin end', '''            `ALU_ROL: result = (operand1 << operand2[4:0]) |
                                (operand1 >> ((32 - operand2[4:0]) & 31));
@@ -575,6 +592,10 @@ def extension_sources(destination):
 
 
 def extension_cases():
+    p = Program().emit('ori', 1, 0, 0x3000).emit('ori', 2, 0, 0x20)
+    p.emit('jradd', 1, 2).emit('sw', 2, 0, 0)  # Delay slot must execute.
+    p.emit('sw', 1, 0, 4).pad_to(0x3020).emit('lw', 3, 0, 0).finish()
+    yield 'extension_npc_high_bit', p, 1, 0
     p = Program().emit('lui', 1, 0x89ab).emit('ori', 1, 1, 0xcdef).emit('sw', 1, 0, 0)
     for offset in range(4):
         p.emit('lb', 2, 0, offset).emit('add', 3, 2, 2).emit('lbu', 4, 0, offset)

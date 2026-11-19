@@ -3,7 +3,7 @@
 module testbench_dm;
     reg clk=0, reset=1, WE=0, LoadUnsigned=0;
     reg [31:0] Addr=0, WD=0;
-    reg [1:0] MemSize=`MEM_WORD;
+    reg [2:0] MemSize=`MEM_WORD;
     wire [31:0] Data;
     DM uut(.clk(clk), .reset(reset), .WE(WE), .Addr(Addr), .WD(WD), .PC(32'h3000),
            .MemSize(MemSize), .LoadUnsigned(LoadUnsigned), .Data(Data));

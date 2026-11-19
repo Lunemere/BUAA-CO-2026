@@ -7,10 +7,10 @@ module NPC(
     input [31:0] Instr,
     input [31:0] Rs,
     input [31:0] Rt,
-    input [1:0] NPC_Sel,
-    input [2:0] CmpOp,
+    input [2:0] NPC_Sel,
+    input [3:0] CmpOp,
     output reg Taken,
-    output [31:0] NextPC
+    output reg [31:0] NextPC
 );
     wire [31:0] PC4 = D_PC + 32'd4;
     wire [31:0] BranchPC = PC4 + {{14{Instr[15]}}, Instr[15:0], 2'b00};
@@ -31,7 +31,12 @@ module NPC(
     end
 
     // The sequential address belongs to the F stage; branch and jump base addresses belong to the D stage, so the two must not be mixed.
-    assign NextPC = (NPC_Sel == `NPC_REG) ? Rs :
-                    (NPC_Sel == `NPC_IMM) ? JumpPC :
-                    (NPC_Sel == `NPC_BRANCH && Taken) ? BranchPC : F_PC + 32'd4;
+    always @(*) begin
+        case (NPC_Sel)
+            `NPC_BRANCH: NextPC = Taken ? BranchPC : F_PC + 32'd4;
+            `NPC_IMM:    NextPC = JumpPC;
+            `NPC_REG:    NextPC = Rs;
+            default:     NextPC = F_PC + 32'd4; // NPC_SEQ
+        endcase
+    end
 endmodule

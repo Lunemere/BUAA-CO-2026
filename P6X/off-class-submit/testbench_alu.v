@@ -2,13 +2,13 @@
 `include "Defines.vh"
 module testbench_alu;
     reg [31:0] operand1, operand2, Instr;
-    reg [3:0] ALUOp;
+    reg [4:0] ALUOp;
     wire [31:0] result;
     wire WriteOK;
     ALU uut(.operand1(operand1), .operand2(operand2), .Instr(Instr),
             .ALUOp(ALUOp), .result(result), .WriteOK(WriteOK));
     task check;
-        input [3:0] op;
+        input [4:0] op;
         input [31:0] a, b, expected;
         begin
             ALUOp = op; operand1 = a; operand2 = b; #1;

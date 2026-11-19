@@ -10,17 +10,17 @@ module Controller(
     output reg [1:0] TuseRs,
     output reg [1:0] TuseRt,
     output [1:0] Tnew,  // indicate how much time remains before it can be forwarded
-    output reg [3:0] ALUOp,
-    output reg [1:0] ASel,
+    output reg [4:0] ALUOp,
+    output reg [2:0] ASel,
     output reg ALUSrc,
     output reg EXTOp,
-    output reg [1:0] ResultSel,
+    output reg [2:0] ResultSel,
     output reg [31:0] EarlyData,
     output reg MemWr,
-    output reg [1:0] MemSize,
+    output reg [2:0] MemSize,
     output reg LoadUnsigned,
-    output reg [1:0] NPC_Sel,
-    output reg [2:0] CmpOp,
+    output reg [2:0] NPC_Sel,
+    output reg [3:0] CmpOp,
     output reg LinkOnlyTaken
 );
     wire [5:0] OpCode = Instr[31:26];

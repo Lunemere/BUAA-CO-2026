@@ -41,7 +41,7 @@ module testbench_ext;
 	initial begin
 		// Initialize Inputs
 		imm16 = 0;
-		EXTOp = 0;
+		EXTOp = 1'b0;
 
 		// Wait 100 ns for global reset to finish
 		#100;

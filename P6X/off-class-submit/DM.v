@@ -6,7 +6,7 @@ module DM(
     input [31:0] WD,
     input [31:0] PC,
     input WE,
-    input [1:0] MemSize,
+    input [2:0] MemSize,
     input LoadUnsigned,
     input clk,
     input reset,
