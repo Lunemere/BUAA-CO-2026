@@ -28,6 +28,12 @@
 `define NPC_IMM    3'd2
 `define NPC_REG    3'd3
 
+// Delay-slot policy for the instruction in D.
+`define SLOT_KEEP            3'd0
+`define SLOT_CLEAR_IF_FALSE  3'd1
+`define SLOT_CLEAR_IF_TRUE   3'd2
+`define SLOT_CLEAR_ALWAYS    3'd3
+
 `define CMP_EQ     4'd0
 `define CMP_NE     4'd1
 `define CMP_LTZ    4'd2

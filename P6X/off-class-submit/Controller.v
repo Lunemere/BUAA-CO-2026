@@ -21,7 +21,8 @@ module Controller(
     output reg LoadUnsigned,
     output reg [2:0] NPC_Sel,
     output reg [3:0] CmpOp,
-    output reg LinkOnlyTaken
+    output reg LinkOnlyTaken,
+    output reg [2:0] SlotMode
 );
     wire [5:0] OpCode = Instr[31:26];
     wire [5:0] Funct = Instr[5:0];
@@ -68,6 +69,7 @@ module Controller(
         NPC_Sel = `NPC_SEQ;
         CmpOp = `CMP_EQ;
         LinkOnlyTaken = 1'b0;
+        SlotMode = `SLOT_KEEP;
 
         if (IsAdd) begin // add rd, rs, rt
             TuseRs = `USE_E;

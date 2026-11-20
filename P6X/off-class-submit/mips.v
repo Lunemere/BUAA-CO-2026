@@ -20,6 +20,10 @@ module mips(
     wire D_MemWr, D_LoadUnsigned, D_LinkOnlyTaken;
     wire [3:0] D_CmpOp;
     wire D_Taken;
+    wire [2:0] D_SlotMode;
+    wire D_ClearSlot = (D_SlotMode == `SLOT_CLEAR_ALWAYS) ||
+                       (D_SlotMode == `SLOT_CLEAR_IF_FALSE && !D_Taken) ||
+                       (D_SlotMode == `SLOT_CLEAR_IF_TRUE && D_Taken);
     wire [31:0] D_EarlyData, D_Imm, D_RD1, D_RD2, D_Rs, D_Rt;
     wire [1:0] D_FwdRs, D_FwdRt;
 
@@ -55,9 +59,9 @@ module mips(
     PC PC(.clk(clk), .reset(reset), .en(!Stall), .NPC(F_NextPC), .PC(F_PC));
     IM IM(.Addr(F_PC), .Insn(F_Instr));
 
-    // F -> D: on stall, PC and D are both held together; reset has priority.
+    // Resolve the delay slot only when D can advance with its forwarded operands.
     always @(posedge clk) begin
-        if (reset) begin
+        if (reset || (!Stall && D_ClearSlot)) begin
             D_Valid <= 1'b0;
             D_PC <= 32'd0;
             D_Instr <= 32'd0;
@@ -76,7 +80,8 @@ module mips(
         .ALUOp(D_ALUOp), .ASel(D_ASel), .ALUSrc(D_ALUSrc), .EXTOp(D_EXTOp),
         .ResultSel(D_ResultSel), .EarlyData(D_EarlyData),
         .MemWr(D_MemWr), .MemSize(D_MemSize), .LoadUnsigned(D_LoadUnsigned),
-        .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .LinkOnlyTaken(D_LinkOnlyTaken)
+        .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .LinkOnlyTaken(D_LinkOnlyTaken),
+        .SlotMode(D_SlotMode)
     );
     GRF GRF(
         .A1(D_A1), .A2(D_A2), .A3(W_RegAddr), .WD(W_Result), .WPC(W_PC),
