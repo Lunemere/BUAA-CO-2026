@@ -79,12 +79,12 @@ class Program:
             elif name in ('sll', 'srl', 'sra'):
                 rd, rt, shift = args
                 word = rt << 16 | rd << 11 | shift << 6 | {'sll': 0, 'srl': 2, 'sra': 3}[name]
-            elif name in ('beq', 'bne', 'bposlink'):
+            elif name in ('beq', 'bne', 'beql', 'bposlink'):
                 rs, rt, target = args
                 addr = self.labels[target] if isinstance(target, str) else target
                 offset = (addr - pc - 4) // 4
                 assert -32768 <= offset <= 32767
-                op = {'beq': 4, 'bne': 5, 'bposlink': 0x3e}[name]
+                op = {'beq': 4, 'bne': 5, 'beql': 0x14, 'bposlink': 0x3e}[name]
                 word = op << 26 | rs << 21 | rt << 16 | (offset & 0xffff)
             elif name in ('j', 'jal'):
                 target, = args
@@ -115,7 +115,7 @@ class Program:
             if name in ('lw', 'sw', 'lb', 'lbu', 'lh', 'lhu', 'sb', 'sh'):
                 rt, rs, imm = args
                 operands = f'${rt}, {imm}(${rs})'
-            elif name in ('beq', 'bne', 'bposlink'):
+            elif name in ('beq', 'bne', 'beql', 'bposlink'):
                 rs, rt, target = args
                 operands = f'${rs}, ${rt}, {target}'
             elif name in ('j', 'jal'):
@@ -135,6 +135,7 @@ def reference(words, end_pc):
     regs, memory = [0] * 32, [0] * 3072
     writes, stores, retired = [], [], []
     pc, next_pc = BASE, BASE + 4
+    annulled_slots = 0
     in_delay = False
     for _ in range(30000):
         assert BASE <= pc < 0x7000 and pc % 4 == 0, f'invalid PC {pc:08x}'
@@ -143,6 +144,7 @@ def reference(words, end_pc):
         a, b, imm = regs[rs], regs[rt], ins & 0xffff
         simm = imm if imm < 0x8000 else imm - 0x10000
         dest, value, target, control = 0, 0, next_pc + 4, False
+        annul_slot = False
         if ins == 0:
             pass
         elif op == 0:
@@ -196,10 +198,11 @@ def reference(words, end_pc):
                 dest, value = rt, (memory[index] >> shift) & mask
                 if op in (0x20, 0x21) and value & (1 << (size * 8 - 1)):
                     value -= 1 << (size * 8)
-        elif op in (4, 5, 0x3e):
+        elif op in (4, 5, 0x14, 0x3e):
             control = True
-            take = (a == b) if op == 4 else (a != b) if op == 5 else signed(a) > 0
+            take = (a == b) if op in (4, 0x14) else (a != b) if op == 5 else signed(a) > 0
             target = pc + 4 + 4 * simm if take else pc + 8
+            annul_slot = op == 0x14 and not take
             if op == 0x3e and take:
                 dest, value = 31, pc + 8
         elif op in (2, 3):
@@ -213,8 +216,12 @@ def reference(words, end_pc):
             writes.append((pc, dest, regs[dest]))
         retired.append((pc, ins))
         if pc == end_pc:
-            return writes, stores, retired, regs, memory
-        pc, next_pc, in_delay = next_pc, target & MASK, control
+            return writes, stores, retired, regs, memory, annulled_slots
+        if annul_slot:
+            annulled_slots += 1
+            pc, next_pc, in_delay = target & MASK, (target + 4) & MASK, False
+        else:
+            pc, next_pc, in_delay = next_pc, target & MASK, control
     raise AssertionError('reference did not terminate')
 
 
@@ -370,6 +377,7 @@ def extension_sources(destination):
     wire IsLhu = (OpCode == 6'b100101);
     wire IsSb = (OpCode == 6'b101000);
     wire IsSh = (OpCode == 6'b101001);
+    wire IsBeql = (OpCode == 6'b010100);
     wire IsBne = (OpCode == 6'b000101);
     wire IsBposlink = (OpCode == 6'b111110);
 """
@@ -554,6 +562,13 @@ def extension_sources(destination):
             MemSize = `MEM_HALF;
             MemWr = 1'b1;
         end
+        else if (IsBeql) begin
+            TuseRs = `USE_D;
+            TuseRt = `USE_D;
+            CmpOp = `CMP_EQ;
+            NPC_Sel = `NPC_BRANCH;
+            SlotMode = `SLOT_CLEAR_IF_FALSE;
+        end
         else if (IsBne) begin
             TuseRs = `USE_D;
             TuseRt = `USE_D;
@@ -592,6 +607,18 @@ def extension_sources(destination):
 
 
 def extension_cases():
+    # The loaded value reverses the comparison after two stalls.
+    # Check both outcomes, with a store or a register write in the slot.
+    for loaded, slot in itertools.product((0, 1), ('sw', 'ori')):
+        initial = 1 - loaded
+        p = Program().emit('ori', 1, 0, initial).emit('ori', 2, 0, loaded)
+        p.emit('sw', 2, 0, 0).emit('lw', 1, 0, 0).emit('beql', 1, 0, 'target')
+        if slot == 'sw':
+            p.emit('sw', 2, 0, 4)
+        else:
+            p.emit('ori', 3, 0, 7)
+        p.emit('ori', 4, 0, 9).label('target').emit('add', 5, 3, 4).finish()
+        yield f'extension_beql_{loaded}_{slot}', p, 2, 0
     p = Program().emit('ori', 1, 0, 0x3000).emit('ori', 2, 0, 0x20)
     p.emit('jradd', 1, 2).emit('sw', 2, 0, 0)  # Delay slot must execute.
     p.emit('sw', 1, 0, 4).pad_to(0x3020).emit('lw', 3, 0, 0).finish()
@@ -714,7 +741,7 @@ def run_case(binary, work, name, program, expected_stalls, reset_kind):
     assert memory == expected[4], f'{name}: final DM differs'
     if expected_stalls is not None:
         assert stalls == expected_stalls, f'{name}: stalls {stalls}, expected {expected_stalls}'
-    assert cycles == len(retired) + 4 + stalls, f'{name}: unexpected pipeline bubbles'
+    assert cycles == len(retired) + 4 + stalls + expected[5], f'{name}: unexpected pipeline bubbles'
     return len(retired), len(writes) + len(stores), stalls
 
 
