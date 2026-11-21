@@ -52,10 +52,10 @@ module Hazard(
         end
     endfunction
 
-    wire LGBETStall1 = ((D_TuseRs != `USE_NONE) && (D_A1 == (E_IsLBGET ? E_A1 : 5'd0) | D_A1 == (E_IsLBGET ? E_A2 : 5'd0)) |
-                        (D_TuseRt != `USE_NONE) && (D_A2 == (E_IsLBGET ? E_A1 : 5'd0) | D_A2 == (E_IsLBGET ? E_A2 : 5'd0))) && E_IsLBGET;
-    wire LGBETStall2 = ((D_TuseRs != `USE_NONE) && (D_A1 == (M_IsLBGET ? M_A1 : 5'd0) | D_A1 == (M_IsLBGET ? M_A2 : 5'd0)) |
-                        (D_TuseRt != `USE_NONE) && (D_A2 == (M_IsLBGET ? M_A1 : 5'd0) | D_A2 == (M_IsLBGET ? M_A2 : 5'd0))) && M_IsLBGET;
+    wire LGBETStall1 = (((D_TuseRs != `USE_NONE) && ((D_A1 == (E_IsLBGET ? E_A1 : 5'd0) | D_A1 == (E_IsLBGET ? E_A2 : 5'd0)))) |
+                        ((D_TuseRt != `USE_NONE) && ((D_A2 == (E_IsLBGET ? E_A1 : 5'd0) | D_A2 == (E_IsLBGET ? E_A2 : 5'd0))))) && E_IsLBGET;
+    wire LGBETStall2 = (((D_TuseRs != `USE_NONE) && ((D_A1 == (M_IsLBGET ? M_A1 : 5'd0) | D_A1 == (M_IsLBGET ? M_A2 : 5'd0)))) |
+                        ((D_TuseRt != `USE_NONE) && ((D_A2 == (M_IsLBGET ? M_A1 : 5'd0) | D_A2 == (M_IsLBGET ? M_A2 : 5'd0))))) && M_IsLBGET;
 
     wire LGBETStall = LGBETStall1 | LGBETStall2;
 
