@@ -10,7 +10,9 @@
 python3 tests/run.py
 ```
 
-脚本编译当前 RTL，执行模块测试、整核对拍和临时副本中的加指令练习。自己的新指令已经占用了示例编码时，使用 `python3 tests/run.py --no-extensions`。
+脚本编译当前 RTL，执行模块测试、整核对拍和临时副本中的加指令练习。
+
+`python3 tests/fuzz_hooks.py` 在临时副本里用 D/E/M 三级钩子（`DExt.v`、ALU 的 `SetDest`、`MExt.v`）加入 asbj、lwdr 等四条指令并随机对拍，写法见加指令手册第 10 节。自己的新指令已经占用了示例编码时，使用 `python3 tests/run.py --no-extensions`。
 
 `test.asm` 与 `code.txt` 是同一段含数据相关、分支延迟槽和调用返回的示例。平时替换 code.txt 后，可直接在 ISE 以 `testbench_mips` 为仿真顶层运行。程序末尾是 `beq $0,$0,test_end; nop`，testbench 默认运行 20000 ns 后结束。
 

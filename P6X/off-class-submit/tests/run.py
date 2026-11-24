@@ -14,7 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ['mips.v', 'PC.v', 'NPC.v', 'IM.v', 'GRF.v', 'EXT.v',
-           'Controller.v', 'ALU.v', 'DM.v', 'Hazard.v']
+           'Controller.v', 'ALU.v', 'DM.v', 'Hazard.v', 'DExt.v', 'MExt.v']
 MASK = 0xffffffff
 BASE = 0x3000
 

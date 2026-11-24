@@ -7,13 +7,18 @@ module ALU(
     input [31:0] Instr,
     input [4:0] ALUOp,
     output reg [31:0] result,
-    output reg WriteOK
+    output reg WriteOK,
+    // Destination decided in E: set Controller DestWhen = DEST_E and LateLo/LateHi.
+    output reg SetDest,
+    output reg [4:0] Dest
 );
     // Instr is the E-stage instruction. New operations that need special bit fields can use it directly without adding ports.
     // Conditional write-back instructions can assign a condition to WriteOK inside their own case; ordinary instructions keep it at 1.
     always @(*) begin
         result = 32'd0;
         WriteOK = 1'b1;
+        SetDest = 1'b0;
+        Dest = 5'd0;
         case (ALUOp)
             `ALU_ADD:  result = operand1 + operand2;
             `ALU_SUB:  result = operand1 - operand2;

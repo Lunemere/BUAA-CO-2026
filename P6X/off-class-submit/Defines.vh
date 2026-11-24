@@ -57,4 +57,16 @@
 `define FWD_M        2'd2
 `define FWD_E        2'd3
 
+// When the real destination register is known (exam hooks; see the add-instruction manual, section 10).
+// FIXED: RegAddr from Controller (DExt may still override it in D).
+// E: ALU decides via SetDest/WriteOK.  M: MExt decides via SetDest/WriteOK/SetData.
+// Until it is known, Hazard treats every register in [LateLo, LateHi] as possibly written.
+`define DEST_FIXED 2'd0
+`define DEST_E     2'd1
+`define DEST_M     2'd2
+
+// Stage hooks: one number per custom instruction, 0 means unused.
+`define DOP_NONE 3'd0
+`define MOP_NONE 3'd0
+
 `endif

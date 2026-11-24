@@ -22,7 +22,13 @@ module Controller(
     output reg [2:0] NPC_Sel,
     output reg [3:0] CmpOp,
     output reg LinkOnlyTaken,
-    output reg [2:0] SlotMode
+    output reg [2:0] SlotMode,
+    // Exam hooks (see the add-instruction manual, section 10)
+    output reg [2:0] DOp,       // custom D-stage logic in DExt.v
+    output reg [2:0] MOp,       // custom M-stage logic in MExt.v
+    output reg [1:0] DestWhen,  // DEST_FIXED / DEST_E / DEST_M
+    output reg [4:0] LateLo,    // possible destinations while not yet known
+    output reg [4:0] LateHi
 );
     wire [5:0] OpCode = Instr[31:26];
     wire [5:0] Funct = Instr[5:0];
@@ -46,9 +52,10 @@ module Controller(
     wire IsJal = (OpCode == 6'b000011);
 
     // Tnew is counted from the E stage. ALU results can be forwarded in the M stage; memory results in the W stage.
-    assign Tnew = (RegAddr == 0) ? 2'd0 :
-                  (ResultSel == `RESULT_MEM) ? 2'd2 :
-                  (ResultSel == `RESULT_ALU) ? 2'd1 : 2'd0;
+    // A destination decided in E/M also delays forwarding until that decision is latched.
+    // Instructions that write nothing have RegAddr=0, which Hazard ignores whatever Tnew is.
+    assign Tnew = (ResultSel == `RESULT_MEM || DestWhen == `DEST_M) ? 2'd2 :
+                  (ResultSel == `RESULT_ALU || DestWhen == `DEST_E) ? 2'd1 : 2'd0;
 
     always @(*) begin
         // nop and unrecognized encodings use these defaults. RegAddr=0 means no register write.
@@ -70,6 +77,11 @@ module Controller(
         CmpOp = `CMP_EQ;
         LinkOnlyTaken = 1'b0;
         SlotMode = `SLOT_KEEP;
+        DOp = `DOP_NONE;
+        MOp = `MOP_NONE;
+        DestWhen = `DEST_FIXED;
+        LateLo = 5'd1;
+        LateHi = 5'd31;
 
         if (IsAdd) begin // add rd, rs, rt
             TuseRs = `USE_E;

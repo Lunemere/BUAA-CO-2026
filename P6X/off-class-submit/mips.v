@@ -21,9 +21,17 @@ module mips(
     wire [3:0] D_CmpOp;
     wire D_Taken;
     wire [2:0] D_SlotMode;
+    // Exam hooks: custom D logic (DExt), late destination, custom M logic (MExt).
+    wire [2:0] D_DOp, D_MOp;
+    wire [1:0] D_DestWhen;
+    wire [4:0] D_LateLo, D_LateHi;
+    wire DX_Jump, DX_ClearSlot, DX_WriteOK, DX_SetDest, DX_SetData;
+    wire [31:0] DX_NextPC, DX_Data, D_NPCNextPC;
+    wire [4:0] DX_Dest;
     wire D_ClearSlot = (D_SlotMode == `SLOT_CLEAR_ALWAYS) ||
                        (D_SlotMode == `SLOT_CLEAR_IF_FALSE && !D_Taken) ||
-                       (D_SlotMode == `SLOT_CLEAR_IF_TRUE && D_Taken);
+                       (D_SlotMode == `SLOT_CLEAR_IF_TRUE && D_Taken) ||
+                       DX_ClearSlot;
     wire [31:0] D_EarlyData, D_Imm, D_RD1, D_RD2, D_Rs, D_Rt;
     wire [1:0] D_FwdRs, D_FwdRt;
 
@@ -36,8 +44,12 @@ module mips(
     reg [4:0] E_ALUOp;
     reg E_ALUSrc;
     reg E_MemWr, E_LoadUnsigned;
+    reg [2:0] E_MOp;
+    reg [1:0] E_DestWhen;
+    reg [4:0] E_LateLo, E_LateHi;
     wire [31:0] E_Rs, E_Rt, E_Operand1, E_Operand2, E_ALUResult;
-    wire E_WriteOK;
+    wire E_WriteOK, E_SetDest;
+    wire [4:0] E_Dest;
     wire [1:0] E_FwdRs, E_FwdRt;
 
     /**************** M: memory access ****************/
@@ -47,7 +59,13 @@ module mips(
     reg [1:0] M_Tnew;
     reg [2:0] M_ResultSel, M_MemSize;
     reg M_MemWr, M_LoadUnsigned;
+    reg [2:0] M_MOp;
+    reg [1:0] M_DestWhen;
+    reg [4:0] M_LateLo, M_LateHi;
     wire [31:0] M_Rs, M_Rt, M_MemData;
+    wire MX_WriteOK, MX_SetDest, MX_SetData, MX_StoreOK, MX_SetStore;
+    wire [4:0] MX_Dest;
+    wire [31:0] MX_Data, MX_StoreData;
     wire [1:0] M_FwdRs, M_FwdRt;
 
     /**************** W: write back ****************/
@@ -55,6 +73,8 @@ module mips(
     reg [31:0] W_PC, W_Instr, W_Result;
     reg [4:0] W_RegAddr;
     wire W_WE = W_Valid && (W_RegAddr != 0);
+    wire E_Late = E_Valid && (E_DestWhen != `DEST_FIXED);
+    wire M_Late = M_Valid && (M_DestWhen == `DEST_M);
 
     PC PC(.clk(clk), .reset(reset), .en(!Stall), .NPC(F_NextPC), .PC(F_PC));
     IM IM(.Addr(F_PC), .Insn(F_Instr));
@@ -81,7 +101,8 @@ module mips(
         .ResultSel(D_ResultSel), .EarlyData(D_EarlyData),
         .MemWr(D_MemWr), .MemSize(D_MemSize), .LoadUnsigned(D_LoadUnsigned),
         .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .LinkOnlyTaken(D_LinkOnlyTaken),
-        .SlotMode(D_SlotMode)
+        .SlotMode(D_SlotMode), .DOp(D_DOp), .MOp(D_MOp), .DestWhen(D_DestWhen),
+        .LateLo(D_LateLo), .LateHi(D_LateHi)
     );
     GRF GRF(
         .A1(D_A1), .A2(D_A2), .A3(W_RegAddr), .WD(W_Result), .WPC(W_PC),
@@ -98,8 +119,14 @@ module mips(
                   (D_FwdRt == `FWD_W) ? W_Result : D_RD2;
     NPC NPC(
         .F_PC(F_PC), .D_PC(D_PC), .Instr(D_Instr), .Rs(D_Rs), .Rt(D_Rt),
-        .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .Taken(D_Taken), .NextPC(F_NextPC)
+        .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .Taken(D_Taken), .NextPC(D_NPCNextPC)
     );
+    DExt DExt(
+        .DOp(D_DOp), .Instr(D_Instr), .D_PC(D_PC), .F_PC(F_PC), .Rs(D_Rs), .Rt(D_Rt),
+        .Jump(DX_Jump), .NextPC(DX_NextPC), .ClearSlot(DX_ClearSlot), .WriteOK(DX_WriteOK),
+        .SetDest(DX_SetDest), .Dest(DX_Dest), .SetData(DX_SetData), .Data(DX_Data)
+    );
+    assign F_NextPC = DX_Jump ? DX_NextPC : D_NPCNextPC;
 
     // D -> E: on stall a bubble is inserted, while instructions already in E/M/W keep running.
     always @(posedge clk) begin
@@ -122,6 +149,10 @@ module mips(
             E_ALUSrc <= 1'b0;
             E_MemWr <= 1'b0;
             E_LoadUnsigned <= 1'b0;
+            E_MOp <= `MOP_NONE;
+            E_DestWhen <= `DEST_FIXED;
+            E_LateLo <= 5'd0;
+            E_LateHi <= 5'd0;
         end
         else begin
             E_Valid <= D_Valid;
@@ -130,11 +161,12 @@ module mips(
             E_RsRaw <= D_Rs;
             E_RtRaw <= D_Rt;
             E_Imm <= D_Imm;
-            E_EarlyData <= D_EarlyData;
+            E_EarlyData <= DX_SetData ? DX_Data : D_EarlyData;
             E_A1 <= D_A1;
             E_A2 <= D_A2;
             // Conditional link is decided in the D stage, so later hazard checks see the actual destination register.
-            E_RegAddr <= (D_LinkOnlyTaken && !D_Taken) ? 5'd0 : D_RegAddr;
+            E_RegAddr <= ((D_LinkOnlyTaken && !D_Taken) || !DX_WriteOK) ? 5'd0 :
+                         DX_SetDest ? DX_Dest : D_RegAddr;
             E_Tnew <= D_Tnew;
             E_ASel <= D_ASel;
             E_ResultSel <= D_ResultSel;
@@ -143,6 +175,10 @@ module mips(
             E_ALUSrc <= D_ALUSrc;
             E_MemWr <= D_MemWr;
             E_LoadUnsigned <= D_LoadUnsigned;
+            E_MOp <= D_MOp;
+            E_DestWhen <= D_DestWhen;
+            E_LateLo <= D_LateLo;
+            E_LateHi <= D_LateHi;
         end
     end
 
@@ -156,7 +192,8 @@ module mips(
     assign E_Operand2 = E_ALUSrc ? E_Imm : E_Rt;
     ALU ALU(
         .operand1(E_Operand1), .operand2(E_Operand2), .Instr(E_Instr),
-        .ALUOp(E_ALUOp), .result(E_ALUResult), .WriteOK(E_WriteOK)
+        .ALUOp(E_ALUOp), .result(E_ALUResult), .WriteOK(E_WriteOK),
+        .SetDest(E_SetDest), .Dest(E_Dest)
     );
 
     // E -> M: result, real destination register and operands are pipelined together.
@@ -176,6 +213,10 @@ module mips(
             M_MemSize <= `MEM_WORD;
             M_MemWr <= 1'b0;
             M_LoadUnsigned <= 1'b0;
+            M_MOp <= `MOP_NONE;
+            M_DestWhen <= `DEST_FIXED;
+            M_LateLo <= 5'd0;
+            M_LateHi <= 5'd0;
         end
         else begin
             M_Valid <= E_Valid;
@@ -186,12 +227,17 @@ module mips(
             M_RtRaw <= E_Rt;
             M_A1 <= E_A1;
             M_A2 <= E_A2;
-            M_RegAddr <= E_WriteOK ? E_RegAddr : 5'd0;
+            M_RegAddr <= !E_WriteOK ? 5'd0 : E_SetDest ? E_Dest : E_RegAddr;
             M_Tnew <= (E_Tnew == 0) ? 2'd0 : E_Tnew - 2'd1;
             M_ResultSel <= E_ResultSel;
             M_MemSize <= E_MemSize;
             M_MemWr <= E_MemWr;
             M_LoadUnsigned <= E_LoadUnsigned;
+            M_MOp <= E_MOp;
+            // A DEST_E destination is final once it leaves E.
+            M_DestWhen <= (E_DestWhen == `DEST_M) ? `DEST_M : `DEST_FIXED;
+            M_LateLo <= E_LateLo;
+            M_LateHi <= E_LateHi;
         end
     end
 
@@ -200,9 +246,17 @@ module mips(
     assign M_Rs = (M_FwdRs == `FWD_W) ? W_Result : M_RsRaw;
     assign M_Rt = (M_FwdRt == `FWD_W) ? W_Result : M_RtRaw;
     DM DM(
-        .Addr(M_Result), .WD(M_Rt), .PC(M_PC), .WE(M_Valid && M_MemWr),
+        .Addr(M_Result), .WD(MX_SetStore ? MX_StoreData : M_Rt), .PC(M_PC),
+        .WE(M_Valid && M_MemWr && MX_StoreOK),
         .MemSize(M_MemSize), .LoadUnsigned(M_LoadUnsigned),
         .clk(clk), .reset(reset), .Data(M_MemData)
+    );
+
+    MExt MExt(
+        .MOp(M_MOp), .Instr(M_Instr), .PC(M_PC), .Addr(M_Result), .MemData(M_MemData),
+        .Rs(M_Rs), .Rt(M_Rt),
+        .WriteOK(MX_WriteOK), .SetDest(MX_SetDest), .Dest(MX_Dest), .SetData(MX_SetData), .Data(MX_Data),
+        .StoreOK(MX_StoreOK), .SetStore(MX_SetStore), .StoreData(MX_StoreData)
     );
 
     // M -> W: forwarding is allowed only after the memory result reaches the W register.
@@ -218,15 +272,21 @@ module mips(
             W_Valid <= M_Valid;
             W_PC <= M_PC;
             W_Instr <= M_Instr;
-            W_Result <= (M_ResultSel == `RESULT_MEM) ? M_MemData : M_Result;
-            W_RegAddr <= M_RegAddr;
+            W_Result <= MX_SetData ? MX_Data :
+                        (M_ResultSel == `RESULT_MEM) ? M_MemData : M_Result;
+            W_RegAddr <= !MX_WriteOK ? 5'd0 : MX_SetDest ? MX_Dest : M_RegAddr;
         end
     end
 
     Hazard Hazard(
         .D_A1(D_A1), .D_A2(D_A2), .D_TuseRs(D_TuseRs), .D_TuseRt(D_TuseRt),
-        .E_A1(E_A1), .E_A2(E_A2), .E_RegAddr(E_RegAddr), .E_Tnew(E_Tnew),
-        .M_A1(M_A1), .M_A2(M_A2), .M_RegAddr(M_RegAddr), .M_Tnew(M_Tnew),
+        // A late writer is hidden from forwarding (RegAddr 0) and reported as a register range instead.
+        .E_A1(E_A1), .E_A2(E_A2), .E_Tnew(E_Tnew),
+        .E_RegAddr(E_Late ? 5'd0 : E_RegAddr),
+        .E_Late(E_Late), .E_LateLo(E_LateLo), .E_LateHi(E_LateHi),
+        .M_A1(M_A1), .M_A2(M_A2), .M_Tnew(M_Tnew),
+        .M_RegAddr(M_Late ? 5'd0 : M_RegAddr),
+        .M_Late(M_Late), .M_LateLo(M_LateLo), .M_LateHi(M_LateHi),
         .W_RegAddr(W_RegAddr), .Stall(Stall),
         .D_FwdRs(D_FwdRs), .D_FwdRt(D_FwdRt),
         .E_FwdRs(E_FwdRs), .E_FwdRt(E_FwdRt),
