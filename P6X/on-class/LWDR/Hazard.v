@@ -52,9 +52,8 @@ module Hazard(
         end
     endfunction
 
-    wire LWDRStall = ((D_TuseRs != `USE_NONE && D_A1 > 5'd15 && D_A1 != 0) ||
-                    (D_TuseRt != `USE_NONE && D_A2 > 5'd15 && D_A2 != 0)) &&
-                    (E_IsLWDR || M_IsLWDR);
+    wire LWDRStall = (E_IsLWDR &&((D_A1[4] && D_TuseRs < `USE_M) || (D_A2[4] && D_TuseRt < `USE_M))) ||
+                     (M_IsLWDR &&((D_A1[4] && D_TuseRs == `USE_D) || (D_A2[4] && D_TuseRt == `USE_D)));
 
     assign Stall = NeedStall(D_A1, D_TuseRs, E_RegAddr, M_RegAddr, E_Tnew, M_Tnew) |
                    NeedStall(D_A2, D_TuseRt, E_RegAddr, M_RegAddr, E_Tnew, M_Tnew) | LWDRStall; // judge when the rs or rt will be used
