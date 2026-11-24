@@ -3,7 +3,7 @@
 
 // M-stage hook for instructions whose write-back depends on memory data (see the add-instruction manual, section 10).
 // The Controller branch must set DestWhen = DEST_M whenever this module changes the write-back,
-// so nothing forwards the value before W, and LateLo/LateHi to every register it might write.
+// so nothing forwards the value before W, and LateMask to exactly the registers it might write.
 module MExt(
     input [2:0] MOp,
     input [31:0] Instr,
@@ -35,6 +35,11 @@ module MExt(
         StoreOK = 1'b1;
         SetStore = 1'b0;
         StoreData = 32'd0;
+        // CHECKLIST:
+        //   * Dest needs SetDest = 1'b1; Data needs SetData = 1'b1; StoreData needs SetStore = 1'b1
+        //   * Rs/Rt/MemData are UNSIGNED: write $signed(...) for >>>, <, >, <=, >=
+        //   * Controller: any change to the register write-back -> DestWhen = DEST_M + exact LateMask
+        //   * Controller: Rs/Rt used here -> Tuse = USE_M (or earlier); stores need MemWr = 1
         case (MOp)
             // `MOP_XXX: begin
             //     SetDest = 1'b1; Dest = ...;

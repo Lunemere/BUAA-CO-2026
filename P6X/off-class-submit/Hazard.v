@@ -7,12 +7,12 @@ module Hazard(
     input [1:0] D_TuseRs, D_TuseRt,
     input [4:0] E_A1, E_A2, E_RegAddr, // E_A1 indicate the addr of rd1
     input [1:0] E_Tnew,
-    input E_Late,                    // E destination not known yet: may be any of [E_LateLo, E_LateHi]
-    input [4:0] E_LateLo, E_LateHi,
+    input E_Late,                    // E destination not known yet: may be any register set in E_LateMask
+    input [31:0] E_LateMask,
     input [4:0] M_A1, M_A2, M_RegAddr,
     input [1:0] M_Tnew,
     input M_Late,
-    input [4:0] M_LateLo, M_LateHi,
+    input [31:0] M_LateMask,
     input [4:0] W_RegAddr,
     output Stall,
     output [1:0] D_FwdRs, D_FwdRt,
@@ -25,13 +25,13 @@ module Hazard(
         input [4:0] e_addr, m_addr;
         input [1:0] e_time, m_time;
         input e_late, m_late;
-        input [4:0] e_lo, e_hi, m_lo, m_hi;
+        input [31:0] e_mask, m_mask;
         reg e_maybe, m_maybe;
         begin
-            // A late writer (destination still unknown) might write any register in its range.
+            // A late writer (destination still unknown) might write any register in its mask.
             // Its RegAddr input is 0, so forwarding never selects it; it only adds stalls here.
-            e_maybe = e_late && source >= e_lo && source <= e_hi;
-            m_maybe = m_late && source >= m_lo && source <= m_hi;
+            e_maybe = e_late && e_mask[source];
+            m_maybe = m_late && m_mask[source];
             if (source == 0 || use_time == `USE_NONE)
                 NeedStall = 1'b0;
             // Only look at the most recent known writer, avoiding unnecessary stalls caused by older instructions.
@@ -62,9 +62,9 @@ module Hazard(
     endfunction
 
     assign Stall = NeedStall(D_A1, D_TuseRs, E_RegAddr, M_RegAddr, E_Tnew, M_Tnew,
-                             E_Late, M_Late, E_LateLo, E_LateHi, M_LateLo, M_LateHi) |
+                             E_Late, M_Late, E_LateMask, M_LateMask) |
                    NeedStall(D_A2, D_TuseRt, E_RegAddr, M_RegAddr, E_Tnew, M_Tnew,
-                             E_Late, M_Late, E_LateLo, E_LateHi, M_LateLo, M_LateHi); // judge when the rs or rt will be used
+                             E_Late, M_Late, E_LateMask, M_LateMask); // judge when the rs or rt will be used
     assign D_FwdRs = Forward(D_A1, E_RegAddr, M_RegAddr, W_RegAddr, E_Tnew, M_Tnew);
     assign D_FwdRt = Forward(D_A2, E_RegAddr, M_RegAddr, W_RegAddr, E_Tnew, M_Tnew);
     assign E_FwdRs = Forward(E_A1, 5'd0, M_RegAddr, W_RegAddr, 2'd0, M_Tnew);

@@ -24,7 +24,7 @@ module mips(
     // Exam hooks: custom D logic (DExt), late destination, custom M logic (MExt).
     wire [2:0] D_DOp, D_MOp;
     wire [1:0] D_DestWhen;
-    wire [4:0] D_LateLo, D_LateHi;
+    wire [31:0] D_LateMask;
     wire DX_Jump, DX_ClearSlot, DX_WriteOK, DX_SetDest, DX_SetData;
     wire [31:0] DX_NextPC, DX_Data, D_NPCNextPC;
     wire [4:0] DX_Dest;
@@ -46,7 +46,7 @@ module mips(
     reg E_MemWr, E_LoadUnsigned;
     reg [2:0] E_MOp;
     reg [1:0] E_DestWhen;
-    reg [4:0] E_LateLo, E_LateHi;
+    reg [31:0] E_LateMask;
     wire [31:0] E_Rs, E_Rt, E_Operand1, E_Operand2, E_ALUResult;
     wire E_WriteOK, E_SetDest;
     wire [4:0] E_Dest;
@@ -61,7 +61,7 @@ module mips(
     reg M_MemWr, M_LoadUnsigned;
     reg [2:0] M_MOp;
     reg [1:0] M_DestWhen;
-    reg [4:0] M_LateLo, M_LateHi;
+    reg [31:0] M_LateMask;
     wire [31:0] M_Rs, M_Rt, M_MemData;
     wire MX_WriteOK, MX_SetDest, MX_SetData, MX_StoreOK, MX_SetStore;
     wire [4:0] MX_Dest;
@@ -102,7 +102,7 @@ module mips(
         .MemWr(D_MemWr), .MemSize(D_MemSize), .LoadUnsigned(D_LoadUnsigned),
         .NPC_Sel(D_NPC_Sel), .CmpOp(D_CmpOp), .LinkOnlyTaken(D_LinkOnlyTaken),
         .SlotMode(D_SlotMode), .DOp(D_DOp), .MOp(D_MOp), .DestWhen(D_DestWhen),
-        .LateLo(D_LateLo), .LateHi(D_LateHi)
+        .LateMask(D_LateMask)
     );
     GRF GRF(
         .A1(D_A1), .A2(D_A2), .A3(W_RegAddr), .WD(W_Result), .WPC(W_PC),
@@ -151,8 +151,7 @@ module mips(
             E_LoadUnsigned <= 1'b0;
             E_MOp <= `MOP_NONE;
             E_DestWhen <= `DEST_FIXED;
-            E_LateLo <= 5'd0;
-            E_LateHi <= 5'd0;
+            E_LateMask <= 32'd0;
         end
         else begin
             E_Valid <= D_Valid;
@@ -177,8 +176,7 @@ module mips(
             E_LoadUnsigned <= D_LoadUnsigned;
             E_MOp <= D_MOp;
             E_DestWhen <= D_DestWhen;
-            E_LateLo <= D_LateLo;
-            E_LateHi <= D_LateHi;
+            E_LateMask <= D_LateMask;
         end
     end
 
@@ -215,8 +213,7 @@ module mips(
             M_LoadUnsigned <= 1'b0;
             M_MOp <= `MOP_NONE;
             M_DestWhen <= `DEST_FIXED;
-            M_LateLo <= 5'd0;
-            M_LateHi <= 5'd0;
+            M_LateMask <= 32'd0;
         end
         else begin
             M_Valid <= E_Valid;
@@ -236,8 +233,7 @@ module mips(
             M_MOp <= E_MOp;
             // A DEST_E destination is final once it leaves E.
             M_DestWhen <= (E_DestWhen == `DEST_M) ? `DEST_M : `DEST_FIXED;
-            M_LateLo <= E_LateLo;
-            M_LateHi <= E_LateHi;
+            M_LateMask <= E_LateMask;
         end
     end
 
@@ -283,10 +279,10 @@ module mips(
         // A late writer is hidden from forwarding (RegAddr 0) and reported as a register range instead.
         .E_A1(E_A1), .E_A2(E_A2), .E_Tnew(E_Tnew),
         .E_RegAddr(E_Late ? 5'd0 : E_RegAddr),
-        .E_Late(E_Late), .E_LateLo(E_LateLo), .E_LateHi(E_LateHi),
+        .E_Late(E_Late), .E_LateMask(E_LateMask),
         .M_A1(M_A1), .M_A2(M_A2), .M_Tnew(M_Tnew),
         .M_RegAddr(M_Late ? 5'd0 : M_RegAddr),
-        .M_Late(M_Late), .M_LateLo(M_LateLo), .M_LateHi(M_LateHi),
+        .M_Late(M_Late), .M_LateMask(M_LateMask),
         .W_RegAddr(W_RegAddr), .Stall(Stall),
         .D_FwdRs(D_FwdRs), .D_FwdRt(D_FwdRt),
         .E_FwdRs(E_FwdRs), .E_FwdRt(E_FwdRt),

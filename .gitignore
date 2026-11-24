@@ -37,3 +37,5 @@ output/
 raw/
 
 prompt.md
+
+*.pyc

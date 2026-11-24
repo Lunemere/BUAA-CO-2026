@@ -39,6 +39,12 @@ module DExt(
         Dest = 5'd0;
         SetData = 1'b0;
         Data = 32'd0;
+        // CHECKLIST (each of these has cost points before):
+        //   * NextPC does nothing unless Jump = 1'b1; Data needs SetData = 1'b1; Dest needs SetDest = 1'b1
+        //   * Rs/Rt are UNSIGNED: write $signed(Rs) for >>>, <, >, <=, >=
+        //   * "skip the delay slot, go on at PC+8" = ClearSlot = 1'b1 alone (no Jump)
+        //   * Controller: Tuse = USE_D for every register read here; SetData needs ResultSel = RESULT_EARLY
+        //   * every declaration ends with ';' -- compile once before submitting
         case (DOp)
             // `DOP_XXX: begin
             //     Jump = (condition); NextPC = BranchPC;

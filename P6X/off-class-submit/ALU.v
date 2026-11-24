@@ -8,7 +8,7 @@ module ALU(
     input [4:0] ALUOp,
     output reg [31:0] result,
     output reg WriteOK,
-    // Destination decided in E: set Controller DestWhen = DEST_E and LateLo/LateHi.
+    // Destination decided in E: set Controller DestWhen = DEST_E and LateMask.
     output reg SetDest,
     output reg [4:0] Dest
 );

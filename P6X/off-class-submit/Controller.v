@@ -27,8 +27,7 @@ module Controller(
     output reg [2:0] DOp,       // custom D-stage logic in DExt.v
     output reg [2:0] MOp,       // custom M-stage logic in MExt.v
     output reg [1:0] DestWhen,  // DEST_FIXED / DEST_E / DEST_M
-    output reg [4:0] LateLo,    // possible destinations while not yet known
-    output reg [4:0] LateHi
+    output reg [31:0] LateMask  // bit i = 1: register i may be written (only while DestWhen != FIXED)
 );
     wire [5:0] OpCode = Instr[31:26];
     wire [5:0] Funct = Instr[5:0];
@@ -80,8 +79,7 @@ module Controller(
         DOp = `DOP_NONE;
         MOp = `MOP_NONE;
         DestWhen = `DEST_FIXED;
-        LateLo = 5'd1;
-        LateHi = 5'd31;
+        LateMask = 32'hffff_fffe;  // every register: always correct, but slow -> list the exact set
 
         if (IsAdd) begin // add rd, rs, rt
             TuseRs = `USE_E;

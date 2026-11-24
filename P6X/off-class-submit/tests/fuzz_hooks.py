@@ -61,8 +61,7 @@ PATCHES = {
             EXTOp = 1'b1;
             ResultSel = `RESULT_MEM;
             DestWhen = `DEST_M;
-            LateLo = 5'd16;
-            LateHi = 5'd31;
+            LateMask = 32'hffff_0000;
             MOp = `MOP_LWDR;
         end
         else if (IsSumd) begin // sumd rs, rt: destination decided by the ALU result in E
@@ -71,8 +70,7 @@ PATCHES = {
             ALUOp = `ALU_SUMD;
             ResultSel = `RESULT_ALU;
             DestWhen = `DEST_E;
-            LateLo = 5'd16;
-            LateHi = 5'd31;
+            LateMask = 32'hffff_0000;
         end
         else if (IsSwz) begin // swz rt, imm16(rs): store only when the old word is zero
             TuseRs = `USE_E;
