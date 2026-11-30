@@ -14,14 +14,14 @@
 
 ### 描述
 
-将 `GPR[base]` 与符号扩展后的 16 位 `offset` 相加，得到有效地址 `vAddr`。若 `vAddr` 没对齐，即最低两位 `vAddr[1:0]` 不为 `2'b00`，则计算 `temp = ~(vAddr[1] & vAddr[0])`，并将 `vAddr[1]` 与 `vAddr[2]` 均赋值为 `temp`。随后再次判断 `vAddr` 是否对齐，即 `vAddr[1:0]` 是否为 `2'b00`：若成立，则将 `GPR[rt]` 的数据写入 `Memory[vAddr]`；否则触发 `AddressError`（AdES）异常，`ExcCode = 5'd5`。
+将 `GPR[base]` 与符号扩展后的 16 位 `offset` 相加，得到有效地址 `vAddr`。若 `vAddr` 没对齐，即最低两位 `vAddr[1:0]` 不为 `2'b00`，则计算低两位的同或，即 `temp = ~(vAddr[1] ^ vAddr[0])`，并将 `vAddr[1]` 与 `vAddr[2]` 均赋值为 `temp`。随后再次判断 `vAddr` 是否对齐，即 `vAddr[1:0]` 是否为 `2'b00`：若成立，则将 `GPR[rt]` 的数据写入 `Memory[vAddr]`；否则触发 `AddressError`（AdES）异常，`ExcCode = 5'd5`。
 
 ### 操作
 
 ```
 vAddr <- GPR[base] + sign_ext(offset)
 if vAddr[1..0] != 2'b0 then
-    temp <- ~(vAddr[1] & vAddr[0])
+    temp <- ~(vAddr[1] ^ vAddr[0])
     vAddr[1] <- temp
     vAddr[0] <- temp
 endif
