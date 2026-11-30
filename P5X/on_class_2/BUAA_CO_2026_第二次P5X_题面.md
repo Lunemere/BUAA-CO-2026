@@ -52,7 +52,7 @@ endif
 
 ### 描述
 
-将 `GPR[rs]` 与 `GPR[rt]` 相乘得到 64 位结果 `temp`，分别取其高 32 位 `hi` 和低 32 位 `lo`，将两者相加。若未发生加法溢出（即 `result[32] == result[31]`），则跳转到 `PC + 4 + sign_ext(offset || 00)`；否则触发 `Trap` 异常，`ExcCode = 5'd20`。
+将 `GPR[rs]` 与 `GPR[rt]` 相乘得到 64 位结果 `temp`，分别取其高 32 位 `hi` 和低 32 位 `lo`，将两者相加。若未发生有符号加法溢出（即 `result[32] == result[31]`），则跳转到 `PC + 4 + sign_ext(offset || 00)`；否则触发 `Trap` 异常，`ExcCode = 5'd20`。
 
 ### 操作
 
