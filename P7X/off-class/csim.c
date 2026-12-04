@@ -57,8 +57,6 @@ int readline(FILE *trace, char *op, unsigned long long *address, int *request_le
     return -1;
 }
 
-#pragma region Structures-And-Functions
-
 typedef struct {
     int valid;
     unsigned long long tag;
@@ -152,42 +150,39 @@ CacheLine *access_block(Cache *c, unsigned long long block_no, int is_write) {
     return slot;
 }
 
-#pragma endregion
+void handle_request(Cache *c, char op, unsigned long long address, int size) {
+    (void)size;
+    if (op == 'I') return;
+
+    unsigned long long block_no = address >> c->b;
+    if (op == 'L') {
+        access_block(c, block_no, 0);
+    } else if (op == 'S') {
+        access_block(c, block_no, 1);
+    } else if (op == 'M') {
+        access_block(c, block_no, 0);
+        access_block(c, block_no, 1);
+    }
+}
 
 int main(int args, char **argv) {
-#pragma region Parse
     int s, E, b;
     char filename[1024];
     if (parse_cmd(args, argv, &s, &E, &b, filename) != 0) {
         return 0;
     }
-#pragma endregion
 
-#pragma region Cache-Init
     Cache cache;
     cache_init(&cache, s, E, b);
-#pragma endregion
 
-#pragma region Handle-Trace
     FILE *trace = fopen(filename, "r");
     char op;
     unsigned long long address;
     int request_length;
 
     while (readline(trace, &op, &address, &request_length) != -1) {
-        if (op == 'I') continue;
-
-        unsigned long long block_no = address >> b;
-        if (op == 'L') {
-            access_block(&cache, block_no, 0);
-        } else if (op == 'S') {
-            access_block(&cache, block_no, 1);
-        } else if (op == 'M') {
-            access_block(&cache, block_no, 0);
-            access_block(&cache, block_no, 1);
-        }
+        handle_request(&cache, op, address, request_length);
     }
-#pragma endregion
 
     printSummary(cache.hits, cache.misses, cache.evictions);
 
