@@ -39,3 +39,6 @@ raw/
 prompt.md
 
 *.pyc
+
+# VsCode settings
+.vscode/
