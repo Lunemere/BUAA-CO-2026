@@ -11,8 +11,11 @@ void usage() {
     printf("  -t <file>  Trace file.\n");
     printf("\n");
     printf("Examples:\n");
-    printf("  linux>  ./csim -s 4 -E 1 -b 4 -t traces/yi.trace\n");
+    printf("  linux>  ./csim -s 1 -E 1 -b 2 -t traces/yi.trace\n");
     printf("  linux>  gcc -O2 -Wall -Wextra csim.c -o csim\n");
+    printf("Debug:\n");
+    printf("  linux>  gcc -g -O0 -Wall -Wextra csim.c -o csim\n");
+    printf("  linux>  gdb -tui --args ./csim -s 1 -E 1 -b 2 -t traces/yi.trace");
 }
 
 int parse_cmd(int args, char **argv, int *s, int *E, int *b, char *filename) {
