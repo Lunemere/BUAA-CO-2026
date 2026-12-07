@@ -6,23 +6,51 @@
 
 ## 仓库结构
 
-目录规划如下，内容会逐步更新：
+目录结构如下（按实验阶段与年份整理，仅列出已公开归档的主要内容）：
 
 ```text
 .
-├── Tips/                   # 一些重要的小模块
-    └── Initial Value       # Logisim 的 Register初值赋予，后续模块以此类推
-├── Pre/                    # 2026 年 Pre
-├── P0/                     # 2026 年 P0
-├── P1/                     # 2026 年 P1，后续实验以此类推
-    └── off-class/          # 课下练习部分
-        └── P0_L0_CRC/      # 具体的练习题题面以及对应的解法与感悟
-    └── on-class/           # 课上上机部分
-└── Past/                   # 往年题目与解答
-    └── Pre/
-        ├── <年份等>/        # 按年份整理
-        └── <practicei>/    # AI 辅助设计的练习题
-    └── P0/
+├── Tips/                       # 一些重要的小模块与技巧
+│   ├── Initial Value/          # Logisim Register 赋初值技巧
+│   ├── cpu_v1/                 # 面向指令编程的「绿框」写法参考
+│   └── bao_demo/               # 独立指令模块（BAO）的绿框写法示例
+├── Pre/                        # 2026 年 Pre（上机题面、思绪与汇编代码）
+├── P0/                         # 2026 年 P0（Logisim 电路设计）
+│   ├── off-class/              # 课下练习（P0_L0_CRC / FSM / GRF / Navigation / ftoi）
+│   └── on-class/               # 课上上机题面与思绪
+├── P1/                         # 2026 年 P1（Verilog 与状态机）
+│   ├── off-class/              # 课下练习（P1.Q1 ~ P1.Q6）
+│   └── on-class/               # 课上上机题面、思绪与 comment_filter 实现
+├── P2/                         # 2026 年 P2（MIPS 汇编）
+│   ├── off-class/              # 课下练习（P2.Q1 ~ P2.Q6）
+│   └── on-class/               # 课上上机题面与思绪
+├── P3/                         # 2026 年 P3（Logisim 单周期 CPU）
+│   ├── off-class/              # 课下 cpu.circ、题面、模块规格、思考题与反汇编
+│   └── on-class/               # 课上上机题面（含二开）与思绪
+├── P4/                         # 2026 年 P4（Verilog 单周期 CPU）
+│   ├── 单周期CPU设计文档.md    # 设计文档与思考题（同目录含 思考题.md）
+│   ├── off-class/              # 课下模块设计与思绪
+│   └── on-class/               # 课上上机题面
+├── P5X/                        # 2026 年 P5X（Verilog 五级流水线 CPU）
+│   ├── 设计文档.md             # 设计文档与思绪（同目录含 思绪.md）
+│   ├── off-class/              # 课下指导书
+│   └── on-class/               # 课上上机题面（含二开）与思绪
+├── P6X/                        # 2026 年 P6X（Verilog 完整流水线 CPU）
+│   ├── 指导书.md               # 指导书、设计文档、加指令手册、思考题及答案
+│   └── on-class/               # 课上上机题面（含二开）
+├── P7X/                        # 2026 年 P7X（MIPS 微系统 / 异常与中断）
+│   ├── 指导书.md               # 课下指导书
+│   └── on-class/               # 课上上机题面
+└── Past/                       # 往年题目、重建题面、解答与练习题
+    ├── Pre/                    # 2021–2025 往年题面、思绪与解答
+    ├── P0/                     # 2019–2025 往年题面、思绪与 Logisim 电路
+    ├── P1/                     # 2019–2025 往年题面与解答，含 practice / practice2
+    ├── P2/                     # 2021–2025 往年题面、思绪与 MIPS 解答
+    ├── P3/                     # 2021–2025 往年题面、电路与测试，含 practice1
+    ├── P4/                     # 2021–2025 往年题面与模块设计，含 杂/ 杂题整理
+    ├── P5X/                    # 2021、2022、2025 练习题
+    ├── P6X/                    # 2021、2022、2024–2026 练习题，含 杂/ 杂题整理
+    └── P7X/                    # 2025 重建题面，含 practice/（easy / medium / hard）
 ```
 
 标题中标有“重建版”的内容根据回忆整理，不能保证 100% 准确。
@@ -38,3 +66,9 @@
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Lunemere/BUAA-CO-2026&type=Date)](https://www.star-history.com/#Lunemere/BUAA-CO-2026&Date)
+
+# 欢迎后来者添加当年的题目
+
+可以用本仓库当作你的第一条 PR 如果不会操作尽管发邮件问我
+
+https://lunemere.github.io/p/%E5%8C%97%E8%88%AA%E8%AE%A1%E7%BB%84%E7%BB%93%E8%AF%AD/ 计组结语
